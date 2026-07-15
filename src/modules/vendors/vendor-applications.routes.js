@@ -230,7 +230,13 @@ export default async function vendorApplicationsRoutes(fastify) {
     preHandler: commonPreHandlers,
     schema: {
       tags: ['Vendor Profile'],
-      summary: 'Update approved vendor profile'
+      summary: 'Update approved vendor profile',
+      body: {
+        type: 'object',
+        properties: {
+          is_open: { type: 'boolean' }
+        }
+      }
     }
   }, controller.updateProfileLndry.bind(controller))
 
