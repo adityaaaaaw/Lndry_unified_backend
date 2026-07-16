@@ -309,6 +309,16 @@ export const buildApp = async () => {
   await app.register(import('./modules/vendor-employees/vendor-employees.routes.js'), {
     prefix: '/api/v1/vendor/employees',
   })
+  
+  // Vendor Analytics — Flutter app compatibility layer
+  await app.register(import('./modules/shop-reports/vendor-analytics.routes.js'), {
+    prefix: '/api/v1/vendor/analytics',
+  })
+
+  // Vendor Support Tickets — Help & Support feature
+  await app.register(import('./modules/vendors/support-tickets.routes.js'), {
+    prefix: '/api/v1/vendor/support-tickets',
+  })
   // Backward-compatible alias — old path, will be removed after mobile app migration
   await app.register(import('./modules/vendor-employees/vendor-employees.routes.js'), {
     prefix: '/api/v1/shop-staff',

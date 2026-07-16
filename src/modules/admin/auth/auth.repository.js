@@ -66,7 +66,7 @@ export class AdminAuthRepository {
    *
    * Used by `auth.service.js#login()` (task 3.2) to identify any user
    * who can log in to the dashboard — HQ users (platform_role NOT NULL)
-   * and shop-staff users (platform_role NULL + active vendor_staff rows).
+   * and shop-staff users (platform_role NULL + active vendor_employees rows).
    * Customer / rider rows are also matched and the service later rejects
    * them with USER_INACTIVE if `is_active=false` or `is_blocked=true`.
    *

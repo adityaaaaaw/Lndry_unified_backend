@@ -47,7 +47,7 @@
 --                   vendors/staff/garment_rates/orders/coupons/reports/riders
 --                   "manage" surface MINUS finance and HQ-user
 --                   management. Specifically excludes: vendors.create,
---                   vendors.delete, vendor_staff.delete, vendor_services.delete,
+--                   vendors.delete, vendor_employees.delete, vendor_services.delete,
 --                   shop_orders.refund, shop_transactions.*,
 --                   shop_financials.*, shop_coupons.delete,
 --                   riders.approve, finance.global_view, audit_logs.view.
@@ -133,11 +133,11 @@ INSERT INTO roles (name, description, is_system, permissions) VALUES
      "vendor_services.update",
      "vendor_services.view",
      "shop_reports.view",
-     "vendor_staff.create",
-     "vendor_staff.delete",
-     "vendor_staff.reset_password",
-     "vendor_staff.update",
-     "vendor_staff.view",
+     "vendor_employees.create",
+     "vendor_employees.delete",
+     "vendor_employees.reset_password",
+     "vendor_employees.update",
+     "vendor_employees.view",
      "shop_transactions.export",
      "shop_transactions.view",
      "vendors.create",
@@ -184,11 +184,11 @@ INSERT INTO roles (name, description, is_system, permissions) VALUES
      "vendor_services.update",
      "vendor_services.view",
      "shop_reports.view",
-     "vendor_staff.create",
-     "vendor_staff.delete",
-     "vendor_staff.reset_password",
-     "vendor_staff.update",
-     "vendor_staff.view",
+     "vendor_employees.create",
+     "vendor_employees.delete",
+     "vendor_employees.reset_password",
+     "vendor_employees.update",
+     "vendor_employees.view",
      "shop_transactions.export",
      "shop_transactions.view",
      "vendors.create",
@@ -200,7 +200,7 @@ ON CONFLICT (name) DO NOTHING;
 
 -- ═══════════════════════════════════════════════════════════════
 -- HQ_MANAGER — operations subset (R16 AC#5, §4.2). 23 strings.
--- Excludes: vendors.create, vendors.delete, vendor_staff.delete,
+-- Excludes: vendors.create, vendors.delete, vendor_employees.delete,
 -- vendor_services.delete, shop_orders.refund, shop_transactions.*,
 -- shop_financials.*, shop_coupons.delete, riders.approve,
 -- finance.global_view, audit_logs.view.
@@ -227,10 +227,10 @@ INSERT INTO roles (name, description, is_system, permissions) VALUES
      "vendor_services.update",
      "vendor_services.view",
      "shop_reports.view",
-     "vendor_staff.create",
-     "vendor_staff.reset_password",
-     "vendor_staff.update",
-     "vendor_staff.view",
+     "vendor_employees.create",
+     "vendor_employees.reset_password",
+     "vendor_employees.update",
+     "vendor_employees.view",
      "vendors.update",
      "vendors.view"
    ]'::jsonb)
@@ -286,7 +286,7 @@ INSERT INTO roles (name, description, is_system, permissions) VALUES
      "shop_orders.view",
      "vendor_services.view",
      "shop_reports.view",
-     "vendor_staff.view",
+     "vendor_employees.view",
      "vendors.view"
    ]'::jsonb)
 ON CONFLICT (name) DO NOTHING;

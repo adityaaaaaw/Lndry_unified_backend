@@ -37,7 +37,7 @@
 --   * target_type     VARCHAR(50)
 --                       NOT NULL      — kind of resource the action
 --                                       acted on. R28 AC#1 enumerates:
---                                       shop, vendor_staff, shop_product,
+--                                       shop, vendor_employees, shop_product,
 --                                       order, coupon, transaction,
 --                                       payout, user, session.
 --                                       Free-form (no CHECK) so new

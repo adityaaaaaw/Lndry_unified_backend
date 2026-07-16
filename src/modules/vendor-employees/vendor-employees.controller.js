@@ -232,7 +232,7 @@ export class VendorEmployeesController {
    * never persisting it client-side.
    *
    * Authorization: the route's preHandlers gate this with
-   * `requirePermission('vendor_staff.reset_password')`. HQ_Users with the
+   * `requirePermission('vendor_employees.reset_password')`. HQ_Users with the
    * canonical permission and SHOP_ADMIN with the same string both clear
    * the gate (HQ_ROLE_PERMISSIONS / SHOP_ROLE_DEFAULT_PERMISSIONS).
    */

@@ -335,7 +335,7 @@ describe('Cross-shop access denial (Task 23.2)', () => {
           return { rows: [{ is_blocked: false, session_version: null }] }
         }
         // requireShopScope: staff-active check — active for SHOP_A
-        if (sql.includes('vendor_staff') && sql.includes('is_active')) {
+        if (sql.includes('vendor_employees') && sql.includes('is_active')) {
           if (params && params.includes(SHOP_ID_A)) {
             return { rows: [{ id: 'ss-1' }] }
           }

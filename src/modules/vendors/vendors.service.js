@@ -163,9 +163,9 @@ export class VendorsService {
       )
 
       await query(
-        `INSERT INTO vendor_employees (vendor_id, user_id, role, status)
-         VALUES ($1, $2, 'VENDOR_OWNER', 'ACTIVE')
-         ON CONFLICT (vendor_id, user_id) DO UPDATE SET role = 'VENDOR_OWNER', status = 'ACTIVE'`,
+        `INSERT INTO vendor_employees (vendor_id, user_id, role, is_active)
+         VALUES ($1, $2, 'VENDOR_OWNER', true)
+         ON CONFLICT (vendor_id, user_id) DO UPDATE SET role = 'VENDOR_OWNER', is_active = true`,
         [vendor.id, app.owner_id]
       )
     }
@@ -414,7 +414,7 @@ export class VendorsService {
     let idx = 2
 
     if (categoryId) {
-      conditions.push(`gr.category_id = $${idx++}`)
+      conditions.push(`vs.category_id = $${idx++}`)
       params.push(categoryId)
     }
 
@@ -429,7 +429,9 @@ export class VendorsService {
     const { rows } = await query(
       `SELECT vs.id, vs.name, vs.description, vs.inclusions, vs.exclusions,
               vs.completion_time_hours, vs.image_asset_id, vs.status, vs.is_available,
-              vs.category_id, sc.name AS category_name
+              vs.category_id, sc.name AS category_name,
+              COALESCE((vs.price * 100)::int, 0) AS price_per_piece,
+              COALESCE(vs.min_weight_kg, 1.0) AS min_weight_kg
        FROM vendor_services vs
        LEFT JOIN service_categories sc ON vs.category_id = sc.id
        WHERE ${where}
@@ -453,7 +455,14 @@ export class VendorsService {
     }
   }
 
-  async createVendorServiceDraft(userId, categoryId) {
+  async createVendorServiceDraft(userId, payload) {
+    const categoryId = typeof payload === 'object' ? payload.category_id : payload
+    const customName = typeof payload === 'object' ? payload.name : null
+    const customDesc = typeof payload === 'object' ? payload.description : null
+    const customPrice = typeof payload === 'object' ? (payload.price_per_piece !== undefined ? payload.price_per_piece / 100 : (payload.price !== undefined ? payload.price : null)) : null
+    const customMinWeight = typeof payload === 'object' ? (payload.min_weight_kg !== undefined ? payload.min_weight_kg : 1.0) : 1.0
+    const isAvailable = typeof payload === 'object' ? (payload.is_available !== undefined ? payload.is_available : true) : false
+
     const vendor = await this.repo.findByUserId(userId)
     if (!vendor) throw { statusCode: 404, message: 'Vendor profile not found' }
 
@@ -461,12 +470,24 @@ export class VendorsService {
     const cat = catRes.rows[0]
     if (!cat) throw { statusCode: 404, message: 'Service category not found' }
 
+    const serviceName = customName || cat.name
+    const serviceDesc = customDesc || cat.description
+    const serviceStatus = customName ? 'PUBLISHED' : 'DRAFT'
+
     const { rows: vsRows } = await query(
-      `INSERT INTO vendor_services (vendor_id, category_id, name, description, status, is_available)
-       VALUES ($1, $2, $3, $4, 'DRAFT', false)
-       ON CONFLICT (vendor_id, category_id) DO UPDATE SET deleted_at = NULL, status = 'DRAFT'
-       RETURNING id, status`,
-      [vendor.id, categoryId, cat.name, cat.description]
+      `INSERT INTO vendor_services (vendor_id, category_id, name, description, price, min_weight_kg, status, is_available)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (vendor_id, category_id) DO UPDATE SET 
+         deleted_at = NULL, 
+         status = $7,
+         name = EXCLUDED.name,
+         description = EXCLUDED.description,
+         price = COALESCE(EXCLUDED.price, vendor_services.price),
+         min_weight_kg = COALESCE(EXCLUDED.min_weight_kg, vendor_services.min_weight_kg),
+         is_available = EXCLUDED.is_available,
+         updated_at = NOW()
+       RETURNING id, status, name, description, price, min_weight_kg, is_available`,
+      [vendor.id, categoryId, serviceName, serviceDesc, customPrice, customMinWeight, serviceStatus, isAvailable]
     )
     const vs = vsRows[0]
 
@@ -475,12 +496,22 @@ export class VendorsService {
       await query(
         `INSERT INTO vendor_service_rates (vendor_service_id, garment_type_id, rate_paise, is_active)
          VALUES ($1, $2, 0, true)
-         ON CONFLICT (vendor_service_id, garment_type_id) DO UPDATE SET is_active = true`,
+         ON CONFLICT (vendor_service_id, garment_type_id) DO NOTHING`,
         [vs.id, gt.id]
       )
     }
 
-    return { id: vs.id, status: vs.status, category_id: categoryId, name: cat.name }
+    return { 
+      id: vs.id, 
+      status: vs.status, 
+      category_id: categoryId, 
+      category: cat.name,
+      name: vs.name,
+      description: vs.description,
+      price_per_piece: vs.price ? Math.round(vs.price * 100) : 0,
+      min_weight_kg: vs.min_weight_kg ? Number(vs.min_weight_kg) : 1.0,
+      is_available: vs.is_available
+    }
   }
 
   async getVendorServiceDetails(userId, serviceId) {
@@ -490,7 +521,9 @@ export class VendorsService {
     const serviceRes = await query(
       `SELECT vs.id, vs.name, vs.description, vs.inclusions, vs.exclusions, 
               vs.completion_time_hours, vs.image_asset_id, vs.status, vs.is_available, vs.category_id,
-              sc.name AS category_name
+              sc.name AS category_name,
+              COALESCE((vs.price * 100)::int, 0) AS price_per_piece,
+              COALESCE(vs.min_weight_kg, 1.0) AS min_weight_kg
        FROM vendor_services vs
        LEFT JOIN service_categories sc ON vs.category_id = sc.id
        WHERE vs.id = $1 AND vs.vendor_id = $2 AND vs.deleted_at IS NULL`,
@@ -523,18 +556,44 @@ export class VendorsService {
     }
   }
 
-  async updateVendorService(userId, serviceId, isAvailable) {
+  async updateVendorService(userId, serviceId, payload) {
+    const isAvailable = typeof payload === 'object' ? payload.is_available : payload
     const vendor = await this.repo.findByUserId(userId)
     if (!vendor) throw { statusCode: 404, message: 'Vendor profile not found' }
 
-    await query(
-      `UPDATE vendor_services
-       SET is_available = $1, updated_at = NOW()
-       WHERE id = $2 AND vendor_id = $3`,
-      [isAvailable, serviceId, vendor.id]
-    )
+    if (typeof payload === 'object' && (payload.name !== undefined || payload.description !== undefined || payload.price_per_piece !== undefined || payload.min_weight_kg !== undefined)) {
+      const updates = []
+      const params = []
+      let idx = 1
 
-    return { success: true }
+      if (payload.name !== undefined) { updates.push(`name = $${idx++}`); params.push(payload.name) }
+      if (payload.description !== undefined) { updates.push(`description = $${idx++}`); params.push(payload.description) }
+      if (payload.price_per_piece !== undefined) { updates.push(`price = $${idx++}`); params.push(payload.price_per_piece / 100) }
+      else if (payload.price !== undefined) { updates.push(`price = $${idx++}`); params.push(payload.price) }
+      if (payload.min_weight_kg !== undefined) { updates.push(`min_weight_kg = $${idx++}`); params.push(payload.min_weight_kg) }
+      if (payload.is_available !== undefined) { updates.push(`is_available = $${idx++}`); params.push(payload.is_available) }
+
+      updates.push(`updated_at = NOW()`)
+      params.push(serviceId, vendor.id)
+
+      const res = await query(
+        `UPDATE vendor_services
+         SET ${updates.join(', ')}
+         WHERE id = $${idx++} AND vendor_id = $${idx++} AND deleted_at IS NULL
+         RETURNING id, name, description, COALESCE((price * 100)::int, 0) AS price_per_piece, COALESCE(min_weight_kg, 1.0) AS min_weight_kg, is_available, category_id, status`,
+        params
+      )
+      if (!res.rows[0]) throw { statusCode: 404, message: 'Vendor service not found' }
+      return res.rows[0]
+    } else {
+      await query(
+        `UPDATE vendor_services
+         SET is_available = $1, updated_at = NOW()
+         WHERE id = $2 AND vendor_id = $3`,
+        [isAvailable !== false, serviceId, vendor.id]
+      )
+      return { success: true, id: serviceId, is_available: isAvailable !== false }
+    }
   }
 
   async deleteVendorService(userId, serviceId) {

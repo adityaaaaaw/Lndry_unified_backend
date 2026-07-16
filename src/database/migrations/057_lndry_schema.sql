@@ -30,18 +30,18 @@ END $$;
 ALTER TABLE vendors ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'DRAFT'
   CONSTRAINT chk_vendors_status CHECK (status IN ('DRAFT', 'WAITING_FOR_APPROVAL', 'CORRECTION_REQUIRED', 'APPROVED', 'REJECTED', 'SUSPENDED'));
 
--- 2. RENAME shop_staff TO vendor_staff AND UPDATE FK
+-- 2. RENAME shop_staff TO vendor_employees AND UPDATE FK
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'shop_staff') THEN
-    ALTER TABLE shop_staff RENAME TO vendor_staff;
+    ALTER TABLE shop_staff RENAME TO vendor_employees;
   END IF;
 END $$;
 
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'vendor_staff' AND column_name = 'shop_id') THEN
-    ALTER TABLE vendor_staff RENAME COLUMN shop_id TO vendor_id;
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'vendor_employees' AND column_name = 'shop_id') THEN
+    ALTER TABLE vendor_employees RENAME COLUMN shop_id TO vendor_id;
   END IF;
 END $$;
 

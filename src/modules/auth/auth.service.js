@@ -390,6 +390,10 @@ export class AuthService {
 
   /**
    * Refresh access token using a valid refresh token
+   *
+   * If the user is a vendor employee with exactly one shop assignment, the
+   * refreshed access token will include shopId / shopRole / permissions so
+   * that shop-scoped authorization middleware keeps working across refreshes.
    */
   async refreshToken(refreshToken) {
     try {
@@ -407,22 +411,57 @@ export class AuthService {
         return { success: false, message: 'User account is not active' }
       }
 
-      // Generate new token pair (rotate refresh token)
-      const payload = { id: user.id, phone: user.phone, role: user.role }
-      const tokens = generateTokenPair(payload)
+      // Re-attach shop scope when the user has exactly one active vendor assignment.
+      // This preserves shopId / shopRole / permissions that the initial verifyOtp
+      // injected but that a plain payload = { id, phone, role } rotation would lose.
+      let accessToken
+      let staffAssignments = []
+      try {
+        staffAssignments = await this.repo.findActiveShopStaffByUserId(user.id)
+      } catch (err) {
+        logger.warn({ err: err.message, userId: user.id }, 'Shop staff lookup failed during refresh')
+      }
 
-      // Update refresh token in Redis
+      if (staffAssignments.length === 1) {
+        const assignment = staffAssignments[0]
+        accessToken = signAccessToken(
+          {
+            id: user.id,
+            phone: user.phone,
+            role: user.role,
+            shopId: assignment.vendor_id,
+            shopRole: assignment.role,
+            permissions: assignment.permissions || [],
+          },
+          { expiresIn: '24h' }
+        )
+        logger.info(
+          { userId: user.id, shopId: assignment.vendor_id, shopRole: assignment.role },
+          'Token refreshed with shop scope preserved'
+        )
+      } else {
+        // No shop assignment or multiple — issue a plain token
+        const payload = { id: user.id, phone: user.phone, role: user.role }
+        accessToken = signAccessToken(payload, { expiresIn: '24h' })
+      }
+
+      // Rotate the refresh token
+      const newRefreshToken = signRefreshToken({
+        id: user.id,
+        phone: user.phone,
+        role: user.role,
+      })
       await redis.set(
         `${REFRESH_TOKEN_PREFIX}${user.id}`,
-        tokens.refreshToken,
+        newRefreshToken,
         'EX',
         7 * 24 * 60 * 60
       )
 
       return {
         success: true,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
+        accessToken,
+        refreshToken: newRefreshToken,
       }
     } catch (err) {
       logger.warn({ err: err.message }, 'Refresh token verification failed')

@@ -1,11 +1,11 @@
 -- 030_shop_staff.sql
--- Create vendor_staff table for multi-vendor role-based access
+-- Create vendor_employees table for multi-vendor role-based access
 -- Supports staff assignment, role management, granular permissions
 
 -- ═══════════════════════════════════════════════════════════════
 -- 1. SHOP_STAFF TABLE
 -- ═══════════════════════════════════════════════════════════════
-CREATE TABLE IF NOT EXISTS vendor_staff (
+CREATE TABLE IF NOT EXISTS vendor_employees (
   id                    UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
 
   -- Relationships
@@ -40,12 +40,12 @@ CREATE TABLE IF NOT EXISTS vendor_staff (
 
 -- User lookup (find all vendors a user belongs to)
 CREATE INDEX IF NOT EXISTS idx_shop_staff_user_id
-  ON vendor_staff (user_id);
+  ON vendor_employees (user_id);
 
 -- Shop + active status (list active staff for a shop)
 CREATE INDEX IF NOT EXISTS idx_shop_staff_shop_active
-  ON vendor_staff (vendor_id, is_active);
+  ON vendor_employees (vendor_id, is_active);
 
 -- Shop + role (filter staff by role within a shop)
 CREATE INDEX IF NOT EXISTS idx_shop_staff_shop_role
-  ON vendor_staff (vendor_id, role);
+  ON vendor_employees (vendor_id, role);

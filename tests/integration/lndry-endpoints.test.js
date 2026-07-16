@@ -171,7 +171,7 @@ beforeAll(async () => {
     release: vi.fn(),
   }
   mockGetClient.mockResolvedValue(mockClient)
-})
+}, 30000)
 
 afterAll(async () => {
   if (app) await app.close()

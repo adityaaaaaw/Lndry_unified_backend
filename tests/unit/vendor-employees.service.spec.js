@@ -570,7 +570,7 @@ describe('createVendorEmployeeSchema — permissions and role validation', () =>
   it('lists exactly the canonical 37 Permission_Strings', () => {
     expect(PERMISSION_ENUM.length).toBe(37)
     expect(PERMISSION_ENUM).toContain('shop_orders.view')
-    expect(PERMISSION_ENUM).toContain('vendor_staff.create')
+    expect(PERMISSION_ENUM).toContain('vendor_employees.create')
     expect(PERMISSION_ENUM).toContain('reports.global_view')
   })
 

@@ -68,11 +68,11 @@ const CANONICAL_PERMISSION_LIST = Object.freeze([
   'vendor_services.update',
   'vendor_services.view',
   'shop_reports.view',
-  'vendor_staff.create',
-  'vendor_staff.delete',
-  'vendor_staff.reset_password',
-  'vendor_staff.update',
-  'vendor_staff.view',
+  'vendor_employees.create',
+  'vendor_employees.delete',
+  'vendor_employees.reset_password',
+  'vendor_employees.update',
+  'vendor_employees.view',
   'shop_transactions.export',
   'shop_transactions.view',
   'vendors.create',
@@ -154,7 +154,7 @@ const SHOP_SCOPED_PERMISSIONS = Object.freeze(
  *                   vendors/staff/garment_rates/orders/coupons/reports/riders
  *                   "manage" surface MINUS finance + HQ-user management +
  *                   audit logs. Excludes vendors.create/delete,
- *                   vendor_staff.delete, vendor_services.delete,
+ *                   vendor_employees.delete, vendor_services.delete,
  *                   shop_orders.refund, shop_transactions.*,
  *                   shop_financials.*, shop_coupons.delete, riders.approve,
  *                   finance.global_view, audit_logs.view.
@@ -202,7 +202,7 @@ export const HQ_ROLE_PERMISSIONS = Object.freeze({
  *   - SHOP_ADMIN   — every shop-scoped Permission_String (all 37 minus the
  *                    three HQ-only globals: reports.global_view,
  *                    finance.global_view, audit_logs.view). Total: 34.
- *   - SHOP_MANAGER — SHOP_ADMIN MINUS vendor_staff.delete and
+ *   - SHOP_MANAGER — SHOP_ADMIN MINUS vendor_employees.delete and
  *                    shop_financials.mark_paid. Total: 32.
  *   - SHOP_STAFF   — exactly { shop_orders.view, shop_orders.update_status,
  *                    vendor_services.view, vendor_services.update } per
@@ -224,7 +224,7 @@ export const SHOP_ROLE_DEFAULT_PERMISSIONS = Object.freeze({
   VENDOR_STAFF: Object.freeze(
     new Set(
       SHOP_SCOPED_PERMISSIONS.filter(
-        (p) => p !== 'vendor_staff.delete' && p !== 'shop_financials.mark_paid',
+        (p) => p !== 'vendor_employees.delete' && p !== 'shop_financials.mark_paid',
       ),
     ),
   ),

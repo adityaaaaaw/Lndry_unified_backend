@@ -23,14 +23,7 @@ export class VendorOrdersService {
    * Resolve the vendor_id from the authenticated user (vendor owner or employee).
    */
   async _resolveVendorId(userId) {
-    // Check if user is a vendor owner
-    const ownerRes = await query(
-      `SELECT id FROM vendors WHERE owner_id = $1 AND deleted_at IS NULL LIMIT 1`,
-      [userId]
-    )
-    if (ownerRes.rows.length > 0) return { vendorId: ownerRes.rows[0].id, role: 'VENDOR_OWNER' }
-
-    // Check if user is a vendor employee
+    // Check if user is a vendor employee or owner
     const empRes = await query(
       `SELECT vendor_id, role FROM vendor_employees WHERE user_id = $1 AND is_active = true LIMIT 1`,
       [userId]
@@ -54,29 +47,33 @@ export class VendorOrdersService {
     let pIdx = 2
 
     if (status) {
-      conditions.push(`o.status = $${pIdx++}`)
-      params.push(status)
+      if (['WASHING', 'DRYING', 'IRONING'].includes(status)) {
+        conditions.push(`o.status = 'PROCESSING'`)
+        conditions.push(`o.processing_stage = $${pIdx++}`)
+        params.push(status.charAt(0).toUpperCase() + status.slice(1).toLowerCase())
+      } else {
+        conditions.push(`o.status = $${pIdx++}`)
+        params.push(status)
+      }
     }
 
     const whereClause = conditions.join(' AND ')
-    const [listRes, countRes] = await Promise.all([
-      query(
-        `SELECT o.id, o.order_number, o.status, o.user_id, o.items, o.subtotal,
-                o.delivery_fee, o.platform_fee, o.total_amount, o.payment_status,
-                o.delivery_address, o.vendor_slot_id, o.pickup_date,
-                o.estimated_amount_paise, o.payable_amount_paise, o.fee_breakdown,
-                o.processing_stage, o.pickup_otp, o.delivery_otp,
-                o.created_at, o.updated_at,
-                u.name AS customer_name, u.phone AS customer_phone
-         FROM orders o
-         LEFT JOIN users u ON o.user_id = u.id
-         WHERE ${whereClause}
-         ORDER BY o.created_at DESC
-         LIMIT $${pIdx} OFFSET $${pIdx + 1}`,
-        [...params, limit, offset]
-      ),
-      query(`SELECT COUNT(*)::int AS total FROM orders o WHERE ${whereClause}`, params)
-    ])
+    const listRes = await query(
+      `SELECT o.id, o.order_number, o.status, o.user_id, o.items, o.subtotal,
+              o.delivery_fee, o.platform_fee, o.total_amount, o.payment_status,
+              o.delivery_address, o.vendor_slot_id, o.pickup_date,
+              o.estimated_amount_paise, o.payable_amount_paise, o.fee_breakdown,
+              o.processing_stage, o.pickup_otp, o.delivery_otp,
+              o.created_at, o.updated_at,
+              u.name AS customer_name, u.phone AS customer_phone
+       FROM orders o
+       LEFT JOIN users u ON o.user_id = u.id
+       WHERE ${whereClause}
+       ORDER BY o.created_at DESC
+       LIMIT $${pIdx} OFFSET $${pIdx + 1}`,
+      [...params, limit, offset]
+    )
+    const countRes = await query(`SELECT COUNT(*)::int AS total FROM orders o WHERE ${whereClause}`, params)
 
     return {
       orders: listRes.rows,
@@ -290,13 +287,13 @@ export class VendorOrdersService {
 
     const allowedProcessingStatuses = [
       ORDER_STATUSES.RECEIVED_AT_VENDOR,
-      ORDER_STATUSES.WASHING,
-      ORDER_STATUSES.DRYING,
-      ORDER_STATUSES.IRONING,
+      'WASHING',
+      'DRYING',
+      'IRONING',
       ORDER_STATUSES.PACKED,
     ]
     if (!allowedProcessingStatuses.includes(newStatus)) {
-      throw { statusCode: 400, message: `Invalid processing stage: ${newStatus}`, code: 'INVALID_STAGE' }
+      throw { statusCode: 400, message: 'Invalid processing stage', code: 'INVALID_STAGE' }
     }
 
     const client = await getClient()
@@ -304,27 +301,50 @@ export class VendorOrdersService {
       await client.query('BEGIN')
 
       const { rows } = await client.query(
-        `SELECT id, status, vendor_id FROM orders WHERE id = $1 AND vendor_id = $2 FOR UPDATE`,
+        `SELECT id, status, processing_stage, vendor_id FROM orders WHERE id = $1 AND vendor_id = $2 FOR UPDATE`,
         [orderId, vendor.vendorId]
       )
       const order = rows[0]
       if (!order) throw { statusCode: 404, message: 'Order not found', code: 'ORDER_NOT_FOUND' }
 
-      const transition = validateTransition(order.status, newStatus, vendor.role)
-      if (!transition.valid) throw { statusCode: 400, message: transition.message, code: 'INVALID_TRANSITION' }
+      let currentLogicalStatus = order.status;
+      if (order.status === 'PROCESSING' && order.processing_stage) {
+        currentLogicalStatus = order.processing_stage.toUpperCase();
+      }
 
-      // Map status to processing_stage label
-      const stageMap = {
-        [ORDER_STATUSES.RECEIVED_AT_VENDOR]: 'Received',
-        [ORDER_STATUSES.WASHING]: 'Washing',
-        [ORDER_STATUSES.DRYING]: 'Drying',
-        [ORDER_STATUSES.IRONING]: 'Ironing',
-        [ORDER_STATUSES.PACKED]: 'Packed'
+      // Check transition logic using the logical stages
+      // Note: state-machine.js was strictly aligned to DB schema, so it does not contain WASHING transitions anymore.
+      // We will perform a granular check here for processing stages, then check the canonical transition.
+      const isProcessingStage = ['WASHING', 'DRYING', 'IRONING'].includes(newStatus);
+      const isCanonicalTransition = !isProcessingStage && currentLogicalStatus !== 'WASHING' && currentLogicalStatus !== 'DRYING' && currentLogicalStatus !== 'IRONING';
+      
+      if (isCanonicalTransition) {
+        const transition = validateTransition(currentLogicalStatus, newStatus, vendor.role)
+        if (!transition.valid) throw { statusCode: 400, message: transition.message, code: 'INVALID_TRANSITION' }
+      } else {
+        // Enforce processing stage sequential transitions
+        const STAGE_ORDER = ['RECEIVED_AT_VENDOR', 'WASHING', 'DRYING', 'IRONING', 'PACKED'];
+        const currIdx = STAGE_ORDER.indexOf(currentLogicalStatus);
+        const nextIdx = STAGE_ORDER.indexOf(newStatus);
+        if (currIdx === -1 || nextIdx === -1 || nextIdx <= currIdx) {
+           throw { statusCode: 400, message: `Invalid state transition: Cannot go from ${currentLogicalStatus} to ${newStatus}`, code: 'INVALID_TRANSITION' }
+        }
+      }
+
+      let dbStatus = newStatus;
+      let dbStage = null;
+      if (isProcessingStage) {
+        dbStatus = 'PROCESSING';
+        dbStage = newStatus.charAt(0).toUpperCase() + newStatus.slice(1).toLowerCase();
+      } else if (newStatus === 'RECEIVED_AT_VENDOR') {
+        dbStage = 'Received';
+      } else if (newStatus === 'PACKED') {
+        dbStage = 'Packed';
       }
 
       await client.query(
         `UPDATE orders SET status = $1, processing_stage = $2, updated_at = NOW() WHERE id = $3`,
-        [newStatus, stageMap[newStatus] || null, orderId]
+        [dbStatus, dbStage, orderId]
       )
 
       await recordOrderEvent(client, {
@@ -391,9 +411,7 @@ export class VendorOrdersService {
       // Only allow reconciliation when garments are at vendor
       const allowedStatuses = [
         ORDER_STATUSES.RECEIVED_AT_VENDOR,
-        ORDER_STATUSES.WASHING,
-        ORDER_STATUSES.DRYING,
-        ORDER_STATUSES.IRONING,
+        ORDER_STATUSES.PROCESSING,
         ORDER_STATUSES.PACKED,
       ]
       if (!allowedStatuses.includes(order.status)) {
@@ -617,7 +635,7 @@ export class VendorOrdersService {
       `SELECT
          COUNT(*) FILTER (WHERE status = 'WAITING_VENDOR_CONFIRMATION')::int AS pending_orders,
          COUNT(*) FILTER (WHERE status = 'VENDOR_ACCEPTED')::int AS accepted_orders,
-         COUNT(*) FILTER (WHERE status IN ('RECEIVED_AT_VENDOR', 'WASHING', 'DRYING', 'IRONING'))::int AS processing_orders,
+         COUNT(*) FILTER (WHERE status IN ('RECEIVED_AT_VENDOR', 'PROCESSING'))::int AS processing_orders,
          COUNT(*) FILTER (WHERE status = 'PACKED')::int AS packed_orders,
          COUNT(*) FILTER (WHERE status IN ('DELIVERY_ASSIGNED', 'OUT_FOR_DELIVERY'))::int AS delivery_orders,
          COUNT(*) FILTER (WHERE status = 'DELIVERED' AND created_at >= CURRENT_DATE)::int AS delivered_today,

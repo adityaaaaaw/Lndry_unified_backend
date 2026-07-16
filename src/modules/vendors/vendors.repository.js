@@ -72,16 +72,17 @@ export class VendorsRepository {
 
   async findByUserId(userId) {
     const { rows } = await query(
-      `SELECT id, name, slug, branch_code, description, logo_url, banner_url,
-        phone, email, address_line1, address_line2, city, state, pincode,
-        lat, lng, serviceable_pincodes, delivery_radius_km,
-        is_active, is_open, operating_hours, commission_rate, status,
-        bank_account_number, bank_ifsc, bank_name, bank_holder_name,
-        gst_number, pan_number, created_by, created_at, updated_at,
-        vendor_approved, account_enabled, marketplace_published,
-        requested_service_radius_km, approved_service_radius_km
-      FROM vendors
-      WHERE created_by = $1 AND deleted_at IS NULL
+      `SELECT DISTINCT v.id, v.name, v.slug, v.branch_code, v.description, v.logo_url, v.banner_url,
+        v.phone, v.email, v.address_line1, v.address_line2, v.city, v.state, v.pincode,
+        v.lat, v.lng, v.serviceable_pincodes, v.delivery_radius_km,
+        v.is_active, v.is_open, v.operating_hours, v.commission_rate, v.status,
+        v.bank_account_number, v.bank_ifsc, v.bank_name, v.bank_holder_name,
+        v.gst_number, v.pan_number, v.created_by, v.created_at, v.updated_at,
+        v.vendor_approved, v.account_enabled, v.marketplace_published,
+        v.requested_service_radius_km, v.approved_service_radius_km
+      FROM vendors v
+      LEFT JOIN vendor_employees ve ON ve.vendor_id = v.id
+      WHERE (v.created_by = $1 OR ve.user_id = $1) AND v.deleted_at IS NULL
       LIMIT 1`,
       [userId]
     )

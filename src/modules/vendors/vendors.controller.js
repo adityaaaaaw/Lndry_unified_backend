@@ -287,12 +287,13 @@ export class VendorsController {
 
   async createVendorServiceDraft(request, reply) {
     try {
-      const { category_id } = request.body || {}
+      const payload = request.body || {}
+      const { category_id } = payload
       if (!category_id) return reply.code(400).send(error('category_id is required'))
-      const res = await this.service.createVendorServiceDraft(request.user.id, category_id)
-      return reply.code(201).send(success(res, 'Draft service created successfully'))
+      const res = await this.service.createVendorServiceDraft(request.user.id, payload)
+      return reply.code(201).send(success(res, 'Service created successfully'))
     } catch (err) {
-      return reply.code(err.statusCode || 500).send(error(err.message || 'Failed to create draft service'))
+      return reply.code(err.statusCode || 500).send(error(err.message || 'Failed to create service'))
     }
   }
 
@@ -308,10 +309,9 @@ export class VendorsController {
 
   async updateVendorService(request, reply) {
     const { serviceId } = request.params
-    const { is_available } = request.body || {}
     try {
-      await this.service.updateVendorService(request.user.id, serviceId, is_available !== false)
-      return reply.send(success(null, 'Service updated successfully'))
+      const res = await this.service.updateVendorService(request.user.id, serviceId, request.body || {})
+      return reply.send(success(res, 'Service updated successfully'))
     } catch (err) {
       return reply.code(err.statusCode || 500).send(error(err.message || 'Failed to update service'))
     }

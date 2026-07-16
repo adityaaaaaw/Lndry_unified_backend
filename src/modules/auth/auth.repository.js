@@ -136,8 +136,8 @@ export class AuthRepository {
   }
 
   /**
-   * Find all active vendor_staff records for a user.
-   * "Active" means: vendor_staff.is_active = true, vendor_staff.deleted_at IS NULL,
+   * Find all active vendor_employees records for a user.
+   * "Active" means: vendor_employees.is_active = true, vendor_employees.deleted_at IS NULL,
    *                 the parent shop is_active = true and deleted_at IS NULL.
    * Joins vendors in a single query to avoid N+1 lookups.
    *
@@ -156,7 +156,7 @@ export class AuthRepository {
          s.name         AS shop_name,
          ss.role        AS role,
          ss.permissions AS permissions
-       FROM vendor_staff ss
+       FROM vendor_employees ss
        JOIN vendors s ON s.id = ss.vendor_id
       WHERE ss.user_id    = $1
         AND ss.is_active  = true
@@ -170,7 +170,7 @@ export class AuthRepository {
   }
 
   /**
-   * Find a single active vendor_staff record for a (user_id, vendor_id) pair.
+   * Find a single active vendor_employees record for a (user_id, vendor_id) pair.
    * Used by select-shop to validate a user's access to the requested shop.
    * Requirement 2.8, 13.2
    *
@@ -186,7 +186,7 @@ export class AuthRepository {
          s.name         AS shop_name,
          ss.role        AS role,
          ss.permissions AS permissions
-       FROM vendor_staff ss
+       FROM vendor_employees ss
        JOIN vendors s ON s.id = ss.vendor_id
       WHERE ss.user_id    = $1
         AND ss.vendor_id    = $2

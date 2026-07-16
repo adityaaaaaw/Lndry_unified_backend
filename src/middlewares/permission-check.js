@@ -239,7 +239,7 @@ export function requirePermission(perm) {
               actor_user_id: user.id ?? null,
               actor_role: actorRoleOf(user),
               actor_shop_id: actorShopId,
-              target_type: 'vendor_staff',
+              target_type: 'vendor_employees',
               target_id: user.id ?? null,
               before: null,
               after: { offending_value: offending },

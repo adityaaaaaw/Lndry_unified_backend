@@ -183,7 +183,7 @@ export default async function vendorEmployeesRoutes(fastify) {
   //
   // Rate-limited to the same 10/min/IP budget as the create-staff
   // route to bound brute-force exposure on the staff-id surface.
-  // requirePermission('vendor_staff.reset_password') would normally gate
+  // requirePermission('vendor_employees.reset_password') would normally gate
   // this; until the permission-check middleware is wired everywhere,
   // we reuse `canWrite` (Shop Admin / Super Admin) which is a strict
   // superset of the permission audience.

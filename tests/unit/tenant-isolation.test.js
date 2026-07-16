@@ -21,9 +21,7 @@ describe('Tenant Isolation Unit Tests', () => {
 
   it('fails to fetch an order if it belongs to another vendor', async () => {
     // 1. Mock _resolveVendorId to resolve USER_VENDOR_A to VENDOR_A
-    // First query check is for vendor owner
-    mockQuery.mockResolvedValueOnce({ rows: [] }) // Not owner
-    // Second query check is for vendor employee
+    // Check is for vendor employee / owner (single query)
     mockQuery.mockResolvedValueOnce({
       rows: [{ vendor_id: VENDOR_A, role: 'VENDOR_STAFF' }]
     })

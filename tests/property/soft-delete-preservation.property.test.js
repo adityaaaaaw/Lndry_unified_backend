@@ -7,14 +7,14 @@
 //
 // Generalisation note:
 //   This property generalises to ALL soft-delete-enabled multi-vendor
-//   tables — vendors, vendor_staff, vendor_services. Every multi-vendor read
+//   tables — vendors, vendor_employees, vendor_services. Every multi-vendor read
 //   query MUST filter `deleted_at IS NULL` by default and MUST only
 //   return soft-deleted rows when the caller explicitly opts in
 //   (Requirement 15.3). We exercise the property against the
 //   ShopProductsRepository as a representative because it is the only
 //   multi-vendor repository that exposes the `includeDeleted` opt-in
 //   publicly today. The same predicate is enforced (without an opt-in
-//   path) for vendors and vendor_staff and is covered by the per-module
+//   path) for vendors and vendor_employees and is covered by the per-module
 //   unit suites.
 //
 // Sub-properties asserted (Requirements 15.2, 15.3):

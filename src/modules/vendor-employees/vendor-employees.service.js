@@ -173,7 +173,7 @@ export class VendorEmployeesService {
    *   (b) New user — `{ email, name, phone?, role, permissions?,
    *                    is_active?, generate_temp_password?, password? }`
    *       Provisions a brand-new `users` row inside the same transaction
-   *       as the `vendor_staff` insert and the `staff_created` audit row
+   *       as the `vendor_employees` insert and the `staff_created` audit row
    *       (atomic per R15.9, R15.10, R20.2, R28 AC#6). When
    *       `generate_temp_password=true` (the default) a 12-char
    *       Temp_Password is generated, bcrypt-hashed (cost 12), stored on
@@ -184,7 +184,7 @@ export class VendorEmployeesService {
    *
    * Authorization (R16.9–R16.13, R16.20):
    *   - The controller already runs `requireShopScope` +
-   *     `requirePermission('vendor_staff.create')` — those guards filter
+   *     `requirePermission('vendor_employees.create')` — those guards filter
    *     out cross-shop access and missing-permission requests. This
    *     service runs the role-creation hierarchy as defence-in-depth: a
    *     SHOP_ADMIN cannot create another SHOP_ADMIN, SHOP_MANAGER cannot
@@ -194,9 +194,9 @@ export class VendorEmployeesService {
    *
    * Transaction strategy (project-standards.md "RESOURCE EFFICIENCY"):
    *   - Existing-user shape: no tx needed — a single `INSERT` into
-   *     `vendor_staff` + a fire-and-forget audit emit. The mutation is one
+   *     `vendor_employees` + a fire-and-forget audit emit. The mutation is one
    *     statement, so a tx would only add a connection round-trip cost.
-   *   - New-user shape: one tx wraps INSERT users → INSERT vendor_staff →
+   *   - New-user shape: one tx wraps INSERT users → INSERT vendor_employees →
    *     INSERT audit_logs. All three writes commit together. If any fails
    *     the whole tx rolls back — no ghost user, no orphan staff row, no
    *     audit row that records a deactivation that never happened.
@@ -343,7 +343,7 @@ export class VendorEmployeesService {
 
   /**
    * Existing-user create branch. No tx needed — a single INSERT into
-   * `vendor_staff` plus a fire-and-forget audit emit. The duplicate +
+   * `vendor_employees` plus a fire-and-forget audit emit. The duplicate +
    * limit checks run on the pool BEFORE the INSERT so the common reject
    * paths never open a transaction.
    *
@@ -396,7 +396,7 @@ export class VendorEmployeesService {
       actor_user_id: ctx.actorUserId,
       actor_role: ctx.actorPlatformRole || ctx.actorRole || null,
       actor_shop_id: shopId,
-      target_type: 'vendor_staff',
+      target_type: 'vendor_employees',
       target_id: createdStaff.id,
       before: null,
       after: {
@@ -428,7 +428,7 @@ export class VendorEmployeesService {
 
   /**
    * New-user create branch. Provisions a brand-new `users` row, links it
-   * to the target shop via `vendor_staff`, and emits a `staff_created`
+   * to the target shop via `vendor_employees`, and emits a `staff_created`
    * audit row — all in one `BEGIN`...`COMMIT` block so partial states
    * (ghost user, orphan staff, missing audit) are impossible per
    * R15.9 / R15.10 / R28 AC#6.
@@ -499,7 +499,7 @@ export class VendorEmployeesService {
     // first login. Caller-supplied passwords leave the flag at false.
     const forcePasswordChange = wantsTempPassword
 
-    // ── Atomic: INSERT users + INSERT vendor_staff + audit ────────────
+    // ── Atomic: INSERT users + INSERT vendor_employees + audit ────────────
     // We prefer the new-style helpers (`createUserWithPassword` +
     // `createWithClient` + `emitAuditInTx` inside our own tx). When the
     // repository only exposes the legacy `createUserAndAssign` (the
@@ -561,7 +561,7 @@ export class VendorEmployeesService {
           actor_user_id: ctx.actorUserId,
           actor_role: ctx.actorPlatformRole || ctx.actorRole || null,
           actor_shop_id: shopId,
-          target_type: 'vendor_staff',
+          target_type: 'vendor_employees',
           target_id: newStaff.id,
           before: null,
           after: {
@@ -585,7 +585,7 @@ export class VendorEmployeesService {
         } catch (rollbackErr) {
           logger.error(
             { err: rollbackErr, shopId },
-            'vendor_staff create ROLLBACK failed',
+            'vendor_employees create ROLLBACK failed',
           )
         }
         throw err
@@ -617,7 +617,7 @@ export class VendorEmployeesService {
         actor_user_id: ctx.actorUserId,
         actor_role: ctx.actorPlatformRole || ctx.actorRole || null,
         actor_shop_id: shopId,
-        target_type: 'vendor_staff',
+        target_type: 'vendor_employees',
         target_id: createdStaff.id,
         before: null,
         after: {
@@ -834,7 +834,7 @@ export class VendorEmployeesService {
     // Requirement 2.11 — invalidate the staff-active cache so that any token
     // referencing this assignment is rejected within 5 minutes (cache TTL).
     // We do this for any update because the active state is derived from
-    // vendor_staff.is_active AND vendor_staff.deleted_at AND shop.is_active —
+    // vendor_employees.is_active AND vendor_employees.deleted_at AND shop.is_active —
     // any of those can change here.
     await invalidateStaffActiveCache(updated.user_id, updated.vendor_id)
 
@@ -849,7 +849,7 @@ export class VendorEmployeesService {
       actor_user_id: ctx.actorUserId,
       actor_role: ctx.actorPlatformRole || ctx.actorRole || null,
       actor_shop_id: shopId,
-      target_type: 'vendor_staff',
+      target_type: 'vendor_employees',
       target_id: id,
       before: existing,
       after: updated,
@@ -972,7 +972,7 @@ export class VendorEmployeesService {
         actor_user_id: ctx.actorUserId,
         actor_role: ctx.actorPlatformRole || ctx.actorRole || null,
         actor_shop_id: shopId,
-        target_type: 'vendor_staff',
+        target_type: 'vendor_employees',
         target_id: id,
         before: existing,
         after: null,
@@ -987,7 +987,7 @@ export class VendorEmployeesService {
       } catch (rollbackErr) {
         logger.error(
           { err: rollbackErr, staffId: id, shopId },
-          'vendor_staff deactivate ROLLBACK failed'
+          'vendor_employees deactivate ROLLBACK failed'
         )
       }
       throw err
@@ -1059,7 +1059,7 @@ export class VendorEmployeesService {
    * `{ user_id, staff_id }` identifiers in the audit `after`.
    *
    * Authorization (R20 AC#9 / design §6.3):
-   *   The route handler runs `requirePermission('vendor_staff.reset_password')`
+   *   The route handler runs `requirePermission('vendor_employees.reset_password')`
    *   upstream — this method assumes the caller has already cleared that
    *   gate. HQ_Users with the canonical permission and SHOP_ADMIN with
    *   the same string both satisfy the route guard (HQ_ROLE_PERMISSIONS
@@ -1124,7 +1124,7 @@ export class VendorEmployeesService {
         actor_role:
           actorCtx.actorPlatformRole || actorCtx.actorRole || null,
         actor_shop_id: shopId,
-        target_type: 'vendor_staff',
+        target_type: 'vendor_employees',
         target_id: staffId,
         before: null,
         after: {
@@ -1142,7 +1142,7 @@ export class VendorEmployeesService {
       } catch (rollbackErr) {
         logger.error(
           { err: rollbackErr, staffId, shopId },
-          'vendor_staff resetPassword ROLLBACK failed'
+          'vendor_employees resetPassword ROLLBACK failed'
         )
       }
       throw err

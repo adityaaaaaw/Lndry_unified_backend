@@ -200,7 +200,7 @@ function setupHappyPathMocks() {
       return { rows: [{ is_blocked: false, session_version: null }] }
     }
     // requireShopScope: staff-active check
-    if (sql.includes('vendor_staff') && sql.includes('is_active')) {
+    if (sql.includes('vendor_employees') && sql.includes('is_active')) {
       return { rows: [{ id: 'ss-1' }] }
     }
     // requirePermission: check user has vendor_services.create
@@ -348,7 +348,7 @@ function setupCollisionMocks() {
     if (sql.includes('is_blocked') && sql.includes('session_version')) {
       return { rows: [{ is_blocked: false, session_version: null }] }
     }
-    if (sql.includes('vendor_staff') && sql.includes('is_active')) {
+    if (sql.includes('vendor_employees') && sql.includes('is_active')) {
       return { rows: [{ id: 'ss-1' }] }
     }
     if (sql.includes('permissions') && sql.includes('roles')) {

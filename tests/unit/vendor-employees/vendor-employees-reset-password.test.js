@@ -10,7 +10,7 @@
 //      `userId` and a bcrypt hash at cost 12.
 //   4. An audit row is emitted via `emitInTx` (transactional path) — never
 //      via the fire-and-forget `emit`. The payload carries the actor ctx
-//      and identifies the target via `target_type='vendor_staff'` and
+//      and identifies the target via `target_type='vendor_employees'` and
 //      `target_id=<staff_id>`. The plaintext password and the bcrypt hash
 //      are NEVER part of the audit payload (R20 AC#9 / R28 AC#5).
 //   5. The transaction commits (BEGIN → COMMIT) and the client is released.
@@ -172,7 +172,7 @@ describe('VendorEmployeesService.resetPassword', () => {
     expect(payload.actor_user_id).toBe(REQUESTER_ID)
     expect(payload.actor_role).toBe('HQ_MANAGER')
     expect(payload.actor_shop_id).toBe(SHOP_ID)
-    expect(payload.target_type).toBe('vendor_staff')
+    expect(payload.target_type).toBe('vendor_employees')
     expect(payload.target_id).toBe(STAFF_ID)
     expect(payload.before).toBeNull()
     expect(payload.after).toEqual({
@@ -257,7 +257,7 @@ describe('VendorEmployeesService.deactivate', () => {
     expect(action).toBe('staff_deactivated')
     expect(payload.actor_user_id).toBe(REQUESTER_ID)
     expect(payload.actor_role).toBe('ADMIN')
-    expect(payload.target_type).toBe('vendor_staff')
+    expect(payload.target_type).toBe('vendor_employees')
     expect(payload.target_id).toBe(STAFF_ID)
     expect(payload.before).toMatchObject({
       id: STAFF_ID,

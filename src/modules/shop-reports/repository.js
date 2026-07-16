@@ -115,8 +115,8 @@ export class ShopReportsRepository {
     const dataResult = await query(
       `SELECT DATE(created_at) as date,
               SUM(total_amount) as gross_revenue,
-              SUM(CASE WHEN status = 'refunded' THEN total_amount ELSE 0 END) as refunded,
-              SUM(CASE WHEN status != 'refunded' THEN total_amount ELSE 0 END) as net_revenue
+              SUM(CASE WHEN status = 'REFUNDED' THEN total_amount ELSE 0 END) as refunded,
+              SUM(CASE WHEN status != 'REFUNDED' THEN total_amount ELSE 0 END) as net_revenue
        FROM orders ${where}
        GROUP BY DATE(created_at)
        ORDER BY date DESC
@@ -136,7 +136,7 @@ export class ShopReportsRepository {
   async getRefunds(shopId, filters, page, limit) {
     const offset = (page - 1) * limit
     const { conditions, values, nextIndex } = this._buildDateFilters(filters)
-    const allConditions = ['vendor_id = $1', ...conditions, "status = 'refunded'"]
+    const allConditions = ['vendor_id = $1', ...conditions, "status = 'REFUNDED'"]
     const where = `WHERE ${allConditions.join(' AND ')}`
     const allValues = [shopId, ...values]
 
@@ -172,22 +172,21 @@ export class ShopReportsRepository {
     const allValues = [shopId, ...values]
 
     const countResult = await query(
-      `SELECT COUNT(DISTINCT oi.garment_rate_id) as total
-       FROM order_items oi
+      `SELECT COUNT(DISTINCT oi.name) as total
+       FROM order_lines oi
        JOIN orders o ON o.id = oi.order_id
        ${where}`,
       allValues
     )
 
     const dataResult = await query(
-      `SELECT oi.garment_rate_id, p.name as product_name,
+      `SELECT oi.shop_product_id as garment_rate_id, oi.name as product_name,
               SUM(oi.quantity) as total_quantity,
-              SUM(oi.price * oi.quantity) as total_revenue
-       FROM order_items oi
+              SUM(oi.total) as total_revenue
+       FROM order_lines oi
        JOIN orders o ON o.id = oi.order_id
-       JOIN garment_rates p ON p.id = oi.garment_rate_id
        ${where}
-       GROUP BY oi.garment_rate_id, p.name
+       GROUP BY oi.shop_product_id, oi.name
        ORDER BY total_quantity DESC
        LIMIT $${nextIndex} OFFSET $${nextIndex + 1}`,
       [...allValues, limit, offset]

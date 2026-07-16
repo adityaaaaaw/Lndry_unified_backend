@@ -39,3 +39,17 @@ SET category_id = gt.category_id,
 FROM garment_types gt
 LEFT JOIN service_categories sc ON gt.category_id = sc.id
 WHERE vs.garment_rate_id = gt.id AND vs.category_id IS NULL;
+
+-- 5. BACKFILL vendor_services.price if NULL or 0
+UPDATE vendor_services vs
+SET price = CASE 
+  WHEN sc.name ILIKE '%Blanket%' THEN 350.00
+  WHEN sc.name ILIKE '%Carpet%' THEN 450.00
+  WHEN sc.name ILIKE '%Curtain%' THEN 300.00
+  WHEN sc.name ILIKE '%Dry%' THEN 250.00
+  WHEN sc.name ILIKE '%Iron%' THEN 150.00
+  ELSE 200.00
+END
+FROM service_categories sc
+WHERE vs.category_id = sc.id AND (vs.price IS NULL OR vs.price <= 0);
+

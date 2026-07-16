@@ -24,15 +24,20 @@ describe('Order State Machine — Transitions & Roles', () => {
       expect(result.message).toContain('Invalid state transition')
     })
 
-    it('rejects unauthorized roles for transitions (e.g. RECEIVED_AT_VENDOR -> WASHING by RIDER)', () => {
-      const result = validateTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.WASHING, 'RIDER')
+    it('rejects unauthorized roles for transitions (e.g. RECEIVED_AT_VENDOR -> PROCESSING by RIDER)', () => {
+      const result = validateTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.PROCESSING, 'RIDER')
       expect(result.valid).toBe(false)
       expect(result.message).toContain('Forbidden')
     })
 
-    it('allows authorized roles for transitions (e.g. RECEIVED_AT_VENDOR -> WASHING by VENDOR_STAFF)', () => {
-      const result = validateTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.WASHING, 'VENDOR_STAFF')
+    it('Vendor actions: RECEIVED_AT_VENDOR -> PROCESSING -> PACKED', () => {
+      // VENDOR_STAFF initiates processing
+      const result = validateTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.PROCESSING, 'VENDOR_STAFF')
       expect(result.valid).toBe(true)
+
+      // RIDER cannot initiate processing
+      const badResult = validateTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.PROCESSING, 'RIDER')
+      expect(badResult.valid).toBe(false)
     })
   })
 
@@ -52,7 +57,7 @@ describe('Order State Machine — Transitions & Roles', () => {
 
     it('does not throw on valid transition', () => {
       expect(() => {
-        assertTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.WASHING, 'VENDOR_STAFF')
+        assertTransition(ORDER_STATUSES.RECEIVED_AT_VENDOR, ORDER_STATUSES.PROCESSING, 'VENDOR_STAFF')
       }).not.toThrow()
     })
   })

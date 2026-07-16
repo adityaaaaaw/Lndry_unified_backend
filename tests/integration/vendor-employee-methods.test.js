@@ -232,7 +232,7 @@ describe('Shop Staff method validation (Task 23.3)', () => {
         if (sql.includes('is_blocked') && sql.includes('session_version')) {
           return { rows: [{ is_blocked: false, session_version: null }] }
         }
-        if ((sql.includes('vendor_staff') || sql.includes('vendor_employees')) && sql.includes('SELECT')) {
+        if ((sql.includes('vendor_employees') || sql.includes('vendor_employees')) && sql.includes('SELECT')) {
           return {
             rows: [{
               id: STAFF_RECORD_ID,

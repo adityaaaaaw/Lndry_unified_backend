@@ -194,7 +194,7 @@ export class AllocationRepository {
    *   "which vendors can serve this customer" is vendors.serviceable_pincodes
    *   and vendors.delivery_radius_km. A soft-delete column would only grow
    *   indefinitely with no consumer, so this row-level DELETE is intentional.
-   *   The vendors/vendor_staff/vendor_services tables enumerated by Req 15.2 are
+   *   The vendors/vendor_employees/vendor_services tables enumerated by Req 15.2 are
    *   the only multi-vendor tables that require deleted_at.
    *
    * @param {string} userId

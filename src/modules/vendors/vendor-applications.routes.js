@@ -234,6 +234,12 @@ export default async function vendorApplicationsRoutes(fastify) {
       body: {
         type: 'object',
         properties: {
+          name: { type: 'string', minLength: 2, maxLength: 200 },
+          email: { type: 'string', format: 'email' },
+          phone: { type: 'string' },
+          description: { type: 'string' },
+          logo_url: { type: 'string' },
+          banner_url: { type: 'string' },
           is_open: { type: 'boolean' }
         }
       }

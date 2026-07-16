@@ -104,7 +104,7 @@ async function authPlugin(fastify) {
         }
       }
     } catch (err) {
-      reply.code(401).send({
+      return reply.code(401).send({
         success: false,
         message: 'Unauthorized — invalid or expired token',
         code: 'UNAUTHORIZED',
@@ -121,7 +121,7 @@ async function authPlugin(fastify) {
     return async function (request, reply) {
       const { role } = request.user
       if (!allowedRoles.includes(role)) {
-        reply.code(403).send({
+        return reply.code(403).send({
           success: false,
           message: 'Forbidden — insufficient permissions',
           code: 'FORBIDDEN',
@@ -138,7 +138,7 @@ async function authPlugin(fastify) {
   fastify.decorate('requireAdmin', async function (request, reply) {
     const { role } = request.user
     if (role !== 'ADMIN') {
-      reply.code(403).send({
+      return reply.code(403).send({
         success: false,
         message: 'Forbidden — admin access required',
         code: 'FORBIDDEN',
@@ -163,7 +163,7 @@ async function authPlugin(fastify) {
       )
       const perms = rows[0]?.permissions || []
       if (!perms.includes(permission)) {
-        reply.code(403).send({
+        return reply.code(403).send({
           success: false,
           message: `Forbidden — requires '${permission}' permission`,
           code: 'PERMISSION_DENIED',

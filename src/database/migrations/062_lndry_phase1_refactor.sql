@@ -41,11 +41,11 @@ BEGIN
   END IF;
 END $$;
 
--- 3. RENAME vendor_staff TO vendor_employees AND MODIFY ROLES
+-- 3. RENAME vendor_employees TO vendor_employees AND MODIFY ROLES
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'vendor_staff') THEN
-    ALTER TABLE vendor_staff RENAME TO vendor_employees;
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'vendor_employees') THEN
+    ALTER TABLE vendor_employees RENAME TO vendor_employees;
   END IF;
 END $$;
 
